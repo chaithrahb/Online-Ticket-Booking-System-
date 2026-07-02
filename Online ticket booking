@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Ticket Booking</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      padding: 20px;
+      max-width: 700px;
+      margin: auto;
+    }
+    label { display: block; margin-top: 10px; }
+    select, input {
+      padding: 6px;
+      margin-top: 5px;
+      width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    .seat {
+      width: 40px;
+      height: 40px;
+      margin: 5px;
+      text-align: center;
+      border: 1px solid #444;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .seat.selected { background: green; color: white; }
+    .seat.booked { background: #ccc; cursor: not-allowed; }
+    .row { display: flex; justify-content: center; }
+    #seatSelection { margin-top: 15px; }
+    .screen {
+      background: #999;
+      color: white;
+      text-align: center;
+      padding: 6px;
+      margin: 10px 0;
+      border-radius: 5px;
+    }
+    .btn {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 5px;
+      margin: 10px 5px 0 0;
+      cursor: pointer;
+    }
+    .btn-primary { background: green; color: white; }
+    .btn-danger { background: crimson; color: white; }
+    .btn-info { background: dodgerblue; color: white; }
+    #upiSection {
+      margin-top: 15px;
+      display: none;
+      text-align: center;
+    }
+    #upiSection img {
+      width: 200px;
+      height: 200px;
+      margin-top: 10px;
+      border: 2px solid #444;
+      border-radius: 10px;
+    }
+    .movie-posters {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .movie-posters img {
+      width: 120px;
+      height: 180px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin: 5px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    #moviePosterContainer {
+      text-align: center;
+      margin-top: 15px;
+    }
+    #moviePosterContainer img {
+      max-width: 250px;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <h2>🎟 Online Ticket Booking</h2>
+
+  <div class="movie-posters">
+    <img src="https://upload.wikimedia.org/wikipedia/en/f/f3/Jawan_film_poster.jpg" alt="Jawan">
+    <img src="https://upload.wikimedia.org/wikipedia/en/3/3b/Gadar_2_film_poster.jpg" alt="Gadar 2">
+    <img src="https://upload.wikimedia.org/wikipedia/en/c/c3/Pathaan_film_poster.jpg" alt="Pathaan">
+    <img src="https://upload.wikimedia.org/wikipedia/en/6/6b/Brahmastra_film_poster.jpg" alt="Brahmastra">
+  </div>
+
+  <label for="movie">Select Movie:</label>
+  <select id="movie">
+    <option value="">-- Select Movie --</option>
+    <option value="Jawan">Jawan</option>
+    <option value="Gadar 2">Gadar 2</option>
+    <option value="Pathaan">Pathaan</option>
+    <option value="Brahmastra">Brahmastra</option>
+  </select>
+
+  <div id="moviePosterContainer"></div>
+
+  <label for="date">Select Date:</label>
+  <input type="date" id="date">
+
+  <label for="numSeats">Number of Seats:</label>
+  <select id="numSeats">
+    <option value="">-- Select --</option>
+    <option value="1">1</option>
+    <option value="2">2</option>
+    <option value="3">3</option>
+    <option value="4">4</option>
+    <option value="5">5</option>
+  </select>
+
+  <label>Select Your Seats:</label>
+  <div class="screen">SCREEN</div>
+  <div id="seatSelection"></div>
+
+  <p>Selected Seats: <span id="selectedSeats"></span></p>
+  <p>Total Price: ₹<span id="totalPrice">0</span></p>
+
+  <label for="payment">Payment Mode:</label>
+  <select id="payment">
+    <option value="">-- Select Payment Mode --</option>
+    <option value="UPI">UPI</option>
+    <option value="Credit Card">Credit Card</option>
+    <option value="Debit Card">Debit Card</option>
+    <option value="Net Banking">Net Banking</option>
+  </select>
+
+  <div id="upiSection">
+    <p>Scan QR to Pay via UPI</p>
+    <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=yourupi@bank&pn=MovieBooking&am=100" alt="UPI QR Code">
+  </div>
+
+  <label for="promo">Promo Code:</label>
+  <input type="text" id="promo" placeholder="Enter promo code">
+
+  <label for="email">Email for E-Ticket:</label>
+  <input type="email" id="email" placeholder="example@mail.com">
+
+  <button class="btn btn-primary" onclick="bookNow()">Book Now</button>
+  <button class="btn btn-danger" onclick="resetForm()">Reset</button>
+  <button class="btn btn-info" onclick="printTicket()">Print Ticket</button>
+
+  <script>
+    let maxSeats = 0;
+    let selected = [];
+    const seatPrices = {
+      Silver: 150,
+      Gold: 250,
+      Platinum: 400
+    };
+
+    // Movie poster image URLs
+    const moviePosters = {
+      "Jawan": "https://upload.wikimedia.org/wikipedia/en/f/f3/Jawan_film_poster.jpg",
+      "Gadar 2": "https://upload.wikimedia.org/wikipedia/en/3/3b/Gadar_2_film_poster.jpg",
+      "Pathaan": "https://upload.wikimedia.org/wikipedia/en/c/c3/Pathaan_film_poster.jpg",
+      "Brahmastra": "https://upload.wikimedia.org/wikipedia/en/6/6b/Brahmastra_film_poster.jpg"
+    };
+
+    // Seat rows (with type)
+    const seatLayout = [
+      { row: "A", type: "Platinum" },
+      { row: "B", type: "Platinum" },
+      { row: "C", type: "Gold" },
+      { row: "D", type: "Gold" },
+      { row: "E", type: "Silver" },
+      { row: "F", type: "Silver" }
+    ];
+    const cols = 8; // seats per row
+
+    const seatContainer = document.getElementById("seatSelection");
+
+    // Generate seat map
+    function generateSeats() {
+      seatContainer.innerHTML = "";
+      seatLayout.forEach(rowData => {
+        let rowDiv = document.createElement("div");
+        rowDiv.classList.add("row");
+        for (let i = 1; i <= cols; i++) {
+          let seatNo = rowData.row + i;
+          let btn = document.createElement("button");
+          btn.innerText = seatNo;
+          btn.classList.add("seat");
+
+          btn.addEventListener("click", function () {
+            if (btn.classList.contains("booked")) return;
+
+            if (btn.classList.contains("selected")) {
+              btn.classList.remove("selected");
+              selected = selected.filter(s => s.seat !== seatNo);
+            } else {
+              if (selected.length < maxSeats) {
+                btn.classList.add("selected");
+                selected.push({ seat: seatNo, type: rowData.type });
+              } else {
+                alert("You can only select " + maxSeats + " seats");
+              }
+            }
+            updateSummary();
+          });
+
+          rowDiv.appendChild(btn);
+        }
+        seatContainer.appendChild(rowDiv);
+      });
+    }
+
+    // Update selected seats and price
+    function updateSummary() {
+      document.getElementById("selectedSeats").innerText =
+        selected.map(s => s.seat + " (" + s.type + ")").join(", ");
+      let total = selected.reduce((sum, s) => sum + seatPrices[s.type], 0);
+      document.getElementById("totalPrice").innerText = total;
+
+      // update QR with correct amount
+      const qr = document.querySelector("#upiSection img");
+      qr.src = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" +
+               encodeURIComponent("upi://pay?pa=yourupi@bank&pn=MovieBooking&am=" + total);
+    }
+
+    // Change seats count
+    document.getElementById("numSeats").addEventListener("change", function () {
+      maxSeats = parseInt(this.value);
+      selected = [];
+      updateSummary();
+      generateSeats();
+    });
+
+    // Show UPI QR if UPI selected
+    document.getElementById("payment").addEventListener("change", function () {
+      if (this.value === "UPI") {
+        document.getElementById("upiSection").style.display = "block";
+      } else {
+        document.getElementById("upiSection").style.display = "none";
+      }
+    });
+
+    // Book Now
+    function bookNow() {
+      if (!document.getElementById("movie").value) return alert("Please select a movie.");
+      if (!document.getElementById("date").value) return alert("Please select a date.");
+      if (maxSeats === 0) return alert("Please select number of seats.");
+      if (selected.length !== maxSeats) return alert("Please select your seats.");
+      if (!document.getElementById("payment").value) return alert("Please select payment mode.");
+      if (!document.getElementById("email").value) return alert("Please enter email.");
+
+      alert("Booking Confirmed!\nMovie: " + document.getElementById("movie").value +
+            "\nDate: " + document.getElementById("date").value +
+            "\nSeats: " + selected.map(s => s.seat).join(", "));
+    }
+
+    // Reset form
+    function resetForm() {
+      document.getElementById("movie").value = "";
+      document.getElementById("date").value = "";
+      document.getElementById("numSeats").value = "";
+      document.getElementById("payment").value = "";
+      document.getElementById("promo").value = "";
+      document.getElementById("email").value = "";
+      document.getElementById("upiSection").style.display = "none";
+      document.getElementById("moviePosterContainer").innerHTML = "";
+      selected = [];
+      document.getElementById("selectedSeats").innerText = "";
+      document.getElementById("totalPrice").innerText = "0";
+      seatContainer.innerHTML = "";
+    }
+
+    // Print Ticket
+    function printTicket() {
+      if (selected.length === 0) {
+        alert("No seats selected!");
+        return;
+      }
+      window.print();
+    }
+
+    // New function to handle movie poster display
+    document.getElementById("movie").addEventListener("change", function() {
+      const selectedMovie = this.value;
+      const posterContainer = document.getElementById("moviePosterContainer");
+      posterContainer.innerHTML = ""; // Clear previous poster
+
+      if (selectedMovie && moviePosters[selectedMovie]) {
+        const posterImg = document.createElement("img");
+        posterImg.src = moviePosters[selectedMovie];
+        posterImg.alt = selectedMovie + " Poster";
+        posterContainer.appendChild(posterImg);
+      }
+    });
+  </script>
+
+</body>
+</html>
